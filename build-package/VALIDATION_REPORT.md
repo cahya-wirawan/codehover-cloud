@@ -1,6 +1,11 @@
 # Package validation
 
-Date: 2026-11-26 · Package version 0.9.5
+Date: 2026-12-10 · Package version 0.9.6
+
+0.9.6 (0045, T25) adds custom domains for public sites.
+- **Domains.** `test_custom_domains.py` (DNS from a recorded fake): off by default (the panel's state says so, writes 409, lookups 404); hostnames normalized, and top-level domains, IP addresses, the service's own host and the target refused; editors refused; a pending domain becomes active only with the TXT record and then the CNAME; a private site is not served until it is public; an uppercase name with a trailing dot finds the site; another project live with the name gets `DOMAIN_TAKEN`. Recheck: a resolver outage changes nothing, gone records make the domain `failing` (still served), and 72 hours later `pending`, which lets the other project verify. Replacing and removing stop serving, every change is audited, and `BILLING_ENFORCED` without a plan answers `PLAN_REQUIRED`. `tests/unit/test_custom_domains.py` covers names, the target setting, and TXT, CNAME and flattened-address checks that query only the names the product builds. `test_tenancy.py` covers `custom_domains` (tenant policy, composite key, check-state-only updates, one live claim per hostname, nothing resolved for an unpublished site); `test_deletion.py` shows a domain stop with project deletion and go with the purge; the threat sweep covers the new routes. Frontend: `domain.test.tsx` (add, records, check; hidden when off) and `site-domain.test.tsx` (the site at the root with links that stay on the domain and no session request; "No site here"). `deployment/Caddyfile` passes `caddy validate` (2.11.9); it has not issued real certificates.
+
+Results: unit 338 passed (9 skipped), integration 303 passed (a first full run had one timing failure in the MCP stream test, which passed on its own four times and in the next full run), frontend 90 passed, e2e 2 passed.
 
 0.9.5 (0044) adds operator people and owners, suspensions, credits and member spending limits.
 - **People and owners.** `test_operator_controls.py`: only operators reach the new routes (everyone else gets 404). People are found by handle or by an exact email in any case, and the responses carry no name or email. A person's workspaces, sign-in providers and sessions are listed, people are paged, and owners show their workspaces, projects and plan.

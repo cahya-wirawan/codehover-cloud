@@ -54,6 +54,7 @@ UNSCOPED = {
     ("POST", "/api/v1/ops/builds-paused"),
     ("PUT", "/api/v1/me/handle"),  # 0038: the caller's own handle
     ("GET", "/api/v1/site-aliases/{alias}"),  # 0039: where an old public address leads, nothing private
+    ("GET", "/api/v1/domains/lookup"),  # 0045: the site a live custom domain serves
     ("GET", "/api/v1/handles/{handle}"),  # availability of a public name
     ("GET", "/api/v1/organizations"),  # the caller's own organizations and invitations
     ("POST", "/api/v1/organizations"),
@@ -199,6 +200,8 @@ def bodies(ids: dict[str, str], workspace_name: str) -> dict[tuple[str, str], di
         },
         ("PUT", "/api/v1/projects/{project_id}/access"): {"mode": "workspace"},
         ("PUT", "/api/v1/projects/{project_id}/address"): {"slug": "hijacked"},
+        ("PUT", "/api/v1/projects/{project_id}/domain"): {"hostname": "hijacked.example.org"},
+        ("POST", "/api/v1/projects/{project_id}/domain/verify"): {},
         ("PUT", "/api/v1/projects/{project_id}/access/members/{user_id}"): {"role": "editor"},
         ("PATCH", "/api/v1/workspaces/{workspace_id}"): {"name": "Hijacked"},
         ("POST", "/api/v1/workspaces/{workspace_id}/move"): {"organization_id": None},

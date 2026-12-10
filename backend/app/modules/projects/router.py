@@ -33,6 +33,7 @@ from app.modules.billing import service as billing
 from app.modules.identity.sessions import CsrfPrincipal, CurrentPrincipal, Db
 from app.modules.projects import access as project_access
 from app.modules.projects import (
+    domains,
     estimates,
     events,
     public_repos,
@@ -115,6 +116,30 @@ class ProjectOut(BaseModel):
 
 class AddressIn(BaseModel):
     slug: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])?$")]
+
+
+class DomainIn(BaseModel):
+    hostname: Annotated[str, Field(min_length=1, max_length=253)]
+
+
+class DomainOut(BaseModel):
+    hostname: str
+    status: Literal["pending", "active", "failing"]
+    problem: Literal["txt_missing", "target_missing", "dns_unavailable", "taken"] | None
+    txt_name: str  # the TXT record that proves control: _codehover-challenge.<hostname>
+    txt_value: str
+    target: str | None  # CUSTOM_DOMAIN_TARGET: point the hostname here (CNAME)
+    serving: bool  # live and the site is public and served
+    created_at: datetime
+    checked_at: datetime | None
+    verified_at: datetime | None
+    failing_since: datetime | None
+
+
+class DomainState(BaseModel):
+    enabled: bool  # the service offers custom domains (CUSTOM_DOMAIN_TARGET is set)
+    target: str | None
+    domain: DomainOut | None
 
 
 class ProjectList(BaseModel):
@@ -692,6 +717,36 @@ async def change_address(project_id: UUID, body: AddressIn, db: Db, member: Proj
     address keeps leading to the site for 90 days."""
     require_role(member, "admin")
     return ProjectOut(**await service.change_address(db, member, project_id, body.slug))
+
+
+# ---------------------------------------------------------------- custom domain (T25)
+@router.get("/projects/{project_id}/domain", response_model=DomainState)
+async def get_domain(project_id: UUID, request: Request, db: Db, member: ProjectReader) -> DomainState:
+    return DomainState(**await domains.describe(db, _settings(request), member, project_id))
+
+
+@router.put("/projects/{project_id}/domain", response_model=DomainState)
+async def put_domain(
+    project_id: UUID, body: DomainIn, request: Request, db: Db, member: ProjectWriter
+) -> DomainState:
+    """Admins choose the subdomain that serves the project's public site; it serves once verified."""
+    return DomainState(**await domains.set_domain(db, _settings(request), member, project_id, body.hostname))
+
+
+@router.post("/projects/{project_id}/domain/verify", response_model=DomainState)
+async def verify_domain(project_id: UUID, request: Request, db: Db, member: ProjectWriter) -> DomainState:
+    """Check the TXT and CNAME records now (admins); rate limited per workspace."""
+    require_role(member, "admin")
+    await _limit(request, "domain", member)
+    return DomainState(
+        **await domains.verify(db, _settings(request), request.app.state.dns, member, project_id)
+    )
+
+
+@router.delete("/projects/{project_id}/domain", status_code=204)
+async def delete_domain(project_id: UUID, db: Db, member: ProjectWriter) -> Response:
+    await domains.remove(db, member, project_id)
+    return Response(status_code=204)
 
 
 # ---------------------------------------------------------------- builds

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router";
 
 import { FolderGit2, Globe, Lock, Scale } from "lucide-react";
@@ -10,6 +10,7 @@ import { ApiError } from "../../lib/api/client";
 import { cn } from "../../lib/cn";
 import { api, LANGUAGES, sitePath, siteSource, type ViewerSource } from "../../lib/api/resources";
 import { CodeViewer } from "../viewer/CodeViewer";
+import { FixedSite } from "./fixedSite";
 import { GuidePanel } from "../viewer/GuidePanel";
 import { SearchPanel } from "../viewer/SearchPanel";
 
@@ -23,7 +24,10 @@ const useSite = () => useOutletContext<SiteContext>();
 /** A published site (02 S20): the same reading experience, served only through the publication
  * resolver. A withdrawn or private site the reader may not see is simply not found. */
 export function SitePage() {
-  const { owner = "", project = "" } = useParams();
+  const routeParams = useParams();
+  const fixed = useContext(FixedSite);
+  const owner = fixed?.owner ?? routeParams.owner ?? "";
+  const project = fixed?.project ?? routeParams.project ?? "";
   const site = sitePath(owner, project); // 0039: /sites/<owner>/<project>
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,17 +48,20 @@ export function SitePage() {
     merged.delete("symbol"); // definitions are per language; files, lines and pages carry over
     setParams(merged, { replace: true });
   };
-  const base = `/sites/${site}`;
+  const base = fixed ? "" : `/sites/${site}`;
   const info = useQuery({ queryKey: ["site", site], queryFn: () => api.site(site), retry: false });
   const canonical = info.data?.address;
   useEffect(() => {
     // An owner renamed since the link was made: move to where the site lives now, keeping the rest.
-    if (canonical && canonical !== `${owner}/${project}`) {
+    if (!fixed && canonical && canonical !== `${owner}/${project}`) {
       const [newOwner = owner, newProject = project] = canonical.split("/");
       const rest = location.pathname.slice(`/sites/${site}`.length);
       void navigate(`/sites/${sitePath(newOwner, newProject)}${rest}${location.search}${location.hash}`, { replace: true });
     }
-  }, [canonical, owner, project, site, location, navigate]);
+  }, [fixed, canonical, owner, project, site, location, navigate]);
+  useEffect(() => {
+    if (fixed && info.data?.project) document.title = info.data.project; // its own domain: the tab names the site
+  }, [fixed, info.data?.project]);
   const tab = ({ isActive }: { isActive: boolean }) =>
     cn(
       "-mb-px border-b-2 px-1 pb-2.5 text-[13px] font-medium transition-colors duration-150",
@@ -129,7 +136,7 @@ export function SitePage() {
         }
       />
       <nav aria-label="Site sections" className="flex flex-wrap gap-6 border-b border-border">
-        {info.data?.generated ? <NavLink end to={base} className={tab}>Guide</NavLink> : null}
+        {info.data?.generated ? <NavLink end to={base || "/"} className={tab}>Guide</NavLink> : null}
         <NavLink to={`${base}/code`} className={tab}>Code</NavLink>
         <NavLink to={`${base}/search`} className={tab}>Search</NavLink>
       </nav>

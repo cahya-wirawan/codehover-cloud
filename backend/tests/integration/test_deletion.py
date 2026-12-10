@@ -39,6 +39,7 @@ CONTENT = (
     "artifacts x JOIN builds b ON b.id = x.build_id WHERE b.project_id = :p",
     "exports x JOIN builds b ON b.id = x.build_id WHERE b.project_id = :p",
     "publications x WHERE x.project_id = :p",
+    "custom_domains x WHERE x.project_id = :p",  # 0045
 )
 
 
@@ -84,6 +85,18 @@ async def test_project_deletion_stops_serving_fences_work_and_purges(
     )
     assert published.status_code == 200, published.text
     slug = published.json()["address"]
+    # A live custom domain (0045) stops serving with the site and is purged with the content.
+    host = f"docs.{secrets.token_hex(4)}.example.org"
+    ddl(
+        "INSERT INTO custom_domains(workspace_id, project_id, hostname, token, created_by, status, verified_at)"
+        " SELECT workspace_id, id, :h, :t, (SELECT user_id FROM memberships WHERE workspace_id = :w LIMIT 1),"
+        " 'active', now() FROM projects WHERE id = :p",
+        h=host,
+        t="d" * 32,
+        w=ws,
+        p=project,
+    )
+    assert ddl("SELECT count(*) FROM app_private.resolve_domain(:h)", h=host)[0][0] == 1
     export = await unsafe(
         owner,
         "POST",
@@ -128,6 +141,7 @@ async def test_project_deletion_stops_serving_fences_work_and_purges(
     assert (await owner.get(f"/api/v1/builds/{build}")).status_code == 404
     assert (await owner.get(f"/api/v1/exports/{export_id}/download")).status_code == 404
     assert (await client.get(f"/api/v1/published/{slug}")).status_code == 404
+    assert ddl("SELECT count(*) FROM app_private.resolve_domain(:h)", h=host)[0][0] == 0
     listed = (await owner.get(f"/api/v1/workspaces/{ws}/projects")).json()["items"]
     assert project not in {p["id"] for p in listed}
     assert (await delete_project(owner, project, "API")).status_code == 404  # already gone

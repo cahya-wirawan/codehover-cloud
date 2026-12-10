@@ -4,6 +4,16 @@ All notable changes to this build package. The format follows [Keep a Changelog 
 
 ## [Unreleased]
 
+## [0.9.6] - 2026-12-10
+
+### Added
+
+- 01, 02, 05, 06, 08, 11, 13, 15, 22 (0045, T25): custom domains for public sites.
+  - **Domains:** a project's admins choose one subdomain for its public site. A TXT record `_codehover-challenge.<hostname>` with the project's token proves control, and a CNAME to `CUSTOM_DOMAIN_TARGET` (or the target's addresses) points it at the service. Only one project may hold a hostname live. Private sites are never served there.
+  - **Serving:** `GET /domains/lookup` names the public site a live domain serves; the edge asks it before issuing a certificate, and the reading view on the domain (`site.html`) asks it for its own name. The edge template (`deployment/Caddyfile`, Compose profile `edge`) serves only the reading view, its assets and the anonymous published-site API there.
+  - **Rechecks:** the worker checks live domains every 6 hours. A domain whose records are gone keeps serving for 72 hours, then returns to pending, which releases the hostname.
+  - **Plans:** with `BILLING_ENFORCED`, adding a domain needs Pro or Team.
+
 ## [0.9.5] - 2026-11-26
 
 ### Added

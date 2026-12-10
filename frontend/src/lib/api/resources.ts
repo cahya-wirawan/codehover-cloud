@@ -788,6 +788,27 @@ export const ACCOUNT_CONFIRMATION = "delete my account";
 const json = async <T>(response: Response) => (await response.json()) as T;
 export const TERMINAL = new Set(["ready", "failed", "cancelled", "budget_exhausted"]);
 
+/** A project's custom domain (T25): it serves the public site once its DNS records are verified. */
+export interface CustomDomain {
+  hostname: string;
+  status: "pending" | "active" | "failing";
+  problem: "txt_missing" | "target_missing" | "dns_unavailable" | "taken" | null;
+  txt_name: string;
+  txt_value: string;
+  target: string | null;
+  serving: boolean;
+  created_at: string;
+  checked_at: string | null;
+  verified_at: string | null;
+  failing_since: string | null;
+}
+
+export interface DomainState {
+  enabled: boolean;
+  target: string | null;
+  domain: CustomDomain | null;
+}
+
 export const api = {
   workspaces: () => apiJson<Page<Workspace>>("/workspaces"),
   deleteProject: async (pid: string, confirmation: string) =>
@@ -1021,6 +1042,16 @@ export const api = {
   unpublish: async (pid: string, ifMatch: string) =>
     apiSend("DELETE", `/projects/${pid}/publication`, undefined, { "If-Match": ifMatch }),
   site: (site: string) => apiJson<Site>(`/published/${site}`),
+  projectDomain: (pid: string) => apiJson<DomainState>(`/projects/${pid}/domain`),
+  setProjectDomain: async (pid: string, hostname: string) =>
+    json<DomainState>(await apiSend("PUT", `/projects/${pid}/domain`, { hostname })),
+  verifyProjectDomain: async (pid: string) => json<DomainState>(await apiSend("POST", `/projects/${pid}/domain/verify`)),
+  removeProjectDomain: async (pid: string) => {
+    await apiSend("DELETE", `/projects/${pid}/domain`);
+  },
+  /** The public site a custom domain serves (T25): the reading view on that domain asks for its own name. */
+  domainSite: (hostname: string) =>
+    apiJson<{ owner: string; project: string }>(`/domains/lookup?domain=${encodeURIComponent(hostname)}`),
   siteVariants: (site: string) => apiJson<Page<SiteVariant>>(`/published/${site}/variants`),
   siteAlias: (alias: string) => apiJson<{ owner: string; project: string }>(`/site-aliases/${encodeURIComponent(alias)}`),
   freshness: (pid: string) => apiJson<Freshness>(`/projects/${pid}/freshness`),
