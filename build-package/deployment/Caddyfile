@@ -1,0 +1,47 @@
+# Edge template (22 "Custom domains", T25): TLS for the service's own host and on-demand certificates
+# for customers' verified custom domains. Optional Compose profile `edge`, in front of the `web` gateway.
+#
+# A certificate is requested only after the API confirms that the hostname is a live custom domain of a
+# public, served site (`ask`; any 2xx allows). Unknown names get no certificate, so random SNI cannot
+# make the edge spend ACME rate limits.
+#
+# Customer domains serve the reading view only: site.html for pages, the hashed assets, and the anonymous
+# published-site API. Every other API path is 404 there, and only GET and HEAD are accepted. The session
+# cookie is host-only (__Host-), so it never reaches these domains.
+{
+	on_demand_tls {
+		ask http://api:8000/api/v1/domains/lookup
+	}
+}
+
+{$PUBLIC_HOST} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}
+
+# Every other name: a customer's custom domain. No HSTS here: that is the domain owner's decision.
+https:// {
+	tls {
+		on_demand
+	}
+	@unsafe not method GET HEAD
+	@site_api path /api/v1/published/* /api/v1/domains/lookup
+	@api path /api/* /.well-known/*
+	@static path /assets/* /favicon.svg /favicon.ico /licenses/*
+	handle @unsafe {
+		respond 405
+	}
+	handle @site_api {
+		reverse_proxy web:8080
+	}
+	handle @api {
+		respond 404
+	}
+	handle @static {
+		reverse_proxy web:8080
+	}
+	handle {
+		rewrite * /site.html
+		reverse_proxy web:8080
+	}
+}

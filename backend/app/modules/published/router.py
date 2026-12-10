@@ -24,7 +24,7 @@ from app.core.errors import ApiError
 from app.core.tenancy import set_context
 from app.engine.prompts import LANGUAGE_PATTERN
 from app.modules.identity.sessions import Db, OptionalPrincipal
-from app.modules.projects import quality, service
+from app.modules.projects import domains, quality, service
 from app.modules.projects.router import (
     FileOut,
     GuideIndexOut,
@@ -328,3 +328,28 @@ async def site_alias(alias: AliasPath, request: Request, db: Db, principal: Opti
     if found is None:
         raise ApiError(404, "NOT_FOUND", "Site not found.")
     return AliasOut(owner=found.owner, project=found.project)
+
+
+class DomainSiteOut(BaseModel):
+    owner: str
+    project: str
+
+
+@router.get("/domains/lookup", response_model=DomainSiteOut)
+async def domain_lookup(
+    request: Request, db: Db, domain: Annotated[str, Query(min_length=1, max_length=253)]
+) -> DomainSiteOut:
+    """The public site a custom domain serves (T25), or 404. The reading view on a custom domain asks it
+    for its own hostname, and the edge's on-demand TLS asks it before issuing a certificate (any 2xx
+    allows). Only live domains of public, served sites answer, so nothing private can be probed."""
+    settings = request.app.state.settings
+    await ratelimit.hit(
+        request.app.state.rate_sessions, settings, "public", ratelimit.client_address(request, settings)
+    )
+    if not domains.enabled(settings):
+        raise ApiError(404, "NOT_FOUND", "Site not found.")
+    found = await domains.serves(db, domain.strip().rstrip(".").lower())
+    await db.commit()
+    if found is None:
+        raise ApiError(404, "NOT_FOUND", "Site not found.")
+    return DomainSiteOut(owner=found[0], project=found[1])

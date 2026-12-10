@@ -19,6 +19,7 @@ import aio_pika
 from pydantic import ValidationError
 
 from app.adapters.billing import billing_provider
+from app.adapters.dns import Resolver, SystemResolver
 from app.adapters.email import Mailer
 from app.adapters.email.smtp import SmtpMailer
 from app.core import metrics
@@ -33,7 +34,7 @@ from app.jobs.runtime import build_runtime
 from app.jobs.stages import Runtime
 from app.modules.billing import sync as billing_sync
 from app.modules.notices import delivery as notices
-from app.modules.projects import pushes
+from app.modules.projects import domains, pushes
 from app.workers._shell import run
 
 logger = logging.getLogger("app.workers.main")
@@ -71,6 +72,7 @@ async def maintenance(
     settings: Settings | None = None,
     provider: billing_sync.Provider | None = None,
     mail: Mailer | None = None,
+    dns: Resolver | None = None,
 ) -> None:
     last_sweep = 0.0
     last_reconcile = time.monotonic()  # the first reconciliation runs a day after start
@@ -97,6 +99,10 @@ async def maintenance(
                 counts = await notices.deliver_due(runtime.sessions, mail, settings)
                 if counts:
                     logger.info("owner notices processed", extra=counts)
+            if settings is not None and dns is not None:
+                counts = await domains.recheck_due(runtime.sessions, settings, dns)
+                if counts["checked"]:
+                    logger.info("custom domains rechecked", extra=counts)
             if time.monotonic() - last_sweep >= RETENTION_SECONDS:
                 counts = await retention.sweep(runtime.sessions, runtime.store)
                 counts["billing_hosting"] = await billing_sync.sweep_hosting(
@@ -140,7 +146,9 @@ async def body(stop: asyncio.Event) -> None:
 
         tag = await queue.consume(on_message)
         housekeeping = asyncio.create_task(
-            maintenance(runtime, stop, settings, billing_provider(settings, http), mailer(settings))
+            maintenance(
+                runtime, stop, settings, billing_provider(settings, http), mailer(settings), SystemResolver()
+            )
         )
         logger.info("process ready", extra={"role": "worker"})
         await stop.wait()

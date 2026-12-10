@@ -6,6 +6,7 @@ enforced at startup rather than discovered later.
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 from functools import lru_cache
 from typing import Literal, Self
@@ -46,6 +47,9 @@ class Settings(BaseSettings):
     s3_region: str = "us-east-1"
 
     public_origin: str = "http://localhost:8080"
+    # T25: the hostname customers point their custom domains at (CNAME), served by the edge's on-demand
+    # TLS (deployment/Caddyfile). Unset: custom domains are off.
+    custom_domain_target: str | None = None
     session_cookie_secure: bool = True
     session_secret: SecretStr
     app_encryption_key: SecretStr
@@ -92,6 +96,7 @@ class Settings(BaseSettings):
     rate_limit_acquisitions_per_hour: int = Field(default=10, ge=1)
     rate_limit_builds_per_day: int = Field(default=20, ge=1)
     rate_limit_billing_per_hour: int = Field(default=20, ge=1)
+    rate_limit_domain_checks_per_hour: int = Field(default=30, ge=1)  # T25: DNS checks per workspace
     # Push rebuilds (M6): pushes within the debounce window coalesce; a request runs at most max-wait
     # after its first push.
     push_debounce_seconds: int = Field(default=60, ge=0, le=3600)
@@ -176,6 +181,7 @@ class Settings(BaseSettings):
         "scip_rust_analyzer_path",
         "scip_rust_src_dir",
         "app_encryption_key_previous",
+        "custom_domain_target",
         mode="before",
     )
     @classmethod
@@ -206,6 +212,16 @@ class Settings(BaseSettings):
         if parts.path not in ("", "/") or parts.query or parts.fragment:
             raise ValueError("PUBLIC_ORIGIN must be an origin without path, query or fragment")
         return f"{parts.scheme}://{parts.netloc}"
+
+    @field_validator("custom_domain_target")
+    @classmethod
+    def _hostname(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        name = value.strip().rstrip(".").lower()
+        if not re.fullmatch(r"([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?", name):
+            raise ValueError("CUSTOM_DOMAIN_TARGET must be a DNS name, such as sites.example.com")
+        return name
 
     @field_validator("anthropic_base_url", "openai_base_url")
     @classmethod

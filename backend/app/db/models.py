@@ -997,3 +997,21 @@ class MemberLimit(Base):
     set_by: Mapped[UUID] = ref("users.id")
     created_at: Mapped[datetime] = ts(default_now=True)
     updated_at: Mapped[datetime] = ts(default_now=True)
+
+
+class CustomDomain(Base):
+    """A project's custom domain (0045): the hostname, its verification token and check state."""
+
+    __tablename__ = "custom_domains"
+    id: Mapped[UUID] = pk()
+    workspace_id: Mapped[UUID] = ref("workspaces.id")
+    project_id: Mapped[UUID] = ref()
+    hostname: Mapped[str] = mapped_column(Text)
+    token: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
+    problem: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[UUID] = ref("users.id")
+    created_at: Mapped[datetime] = ts(default_now=True)
+    checked_at: Mapped[datetime | None] = ts(nullable=True)
+    verified_at: Mapped[datetime | None] = ts(nullable=True)
+    failing_since: Mapped[datetime | None] = ts(nullable=True)

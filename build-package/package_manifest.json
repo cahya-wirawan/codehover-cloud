@@ -1,6 +1,6 @@
 {
   "product_name": "codehover-cloud",
-  "package_version": "0.9.5",
+  "package_version": "0.9.6",
   "research_date": "2026-11-17",
   "reference_product": "cahya-wirawan/codehover",
   "reference_commit": "a3f668bc36420b414e7c8e048b06ca5e18ce8ad2",
@@ -49,11 +49,11 @@
     },
     "01_PRD.md": {
       "status": "complete specification",
-      "sha256": "b091a1091c03a35a3af7aa4eb29e5b9bb10f984401f88fabcd22926bc84cc1e4"
+      "sha256": "70ab4fea4b344e52f19ec359fb925894f18f265654d5964afcfec9bf812f1817"
     },
     "02_UX_SCREEN_SPEC.md": {
       "status": "complete specification",
-      "sha256": "682b6568a5d8b2a1b0a652c55aa1b2f83324faf0f30f6e560f48fb7c58c1d212"
+      "sha256": "f7b11a76d62df6eaf3e63d2a47c354f41eb34238fd5b040033f878a5ddb0c2ae"
     },
     "03_USER_FLOWS.md": {
       "status": "complete specification",
@@ -65,11 +65,11 @@
     },
     "05_DATA_MODEL.md": {
       "status": "complete specification",
-      "sha256": "faf052b2e7eb4926c599fbb3ccd2b45e4b8d13134e4aadf0f31073d00fd6e234"
+      "sha256": "800d2a1a13958913b658c68063ba0ec5385de28fb3fa6df9272998ef44a386b1"
     },
     "06_API_SPEC.md": {
       "status": "complete specification",
-      "sha256": "91969b1358756f87efca2f8dfe0db520bbbf71701038d07b21596062d2f9b80f"
+      "sha256": "b576eb55cccc928003f0046ebfaed4f166944ab46c089d763274a43f11cfbac6"
     },
     "07_AI_OR_AUTOMATION_PIPELINE.md": {
       "status": "complete specification",
@@ -77,7 +77,7 @@
     },
     "08_SAFETY_PRIVACY_COMPLIANCE.md": {
       "status": "complete specification",
-      "sha256": "673efd1a23280f60e4687354a9a8125a042105d5fe58627d89b39084295bc94e"
+      "sha256": "4ba66406e80bdec6f199044cfe89a9a6f113abbb55184777803006906de72b87"
     },
     "09_AUTH_AND_PERMISSIONS.md": {
       "status": "complete specification",
@@ -89,7 +89,7 @@
     },
     "11_MONETIZATION_AND_BILLING.md": {
       "status": "complete specification",
-      "sha256": "286ee9025432d631baeeb783d4262351ce32d76eeb7589075425cc10cc092e79"
+      "sha256": "d1f131e5d0d6a563b04e31249517e18c46c00fc2b7eb945373e34fc07cb87998"
     },
     "12_ANALYTICS_AND_OBSERVABILITY.md": {
       "status": "complete specification",
@@ -97,7 +97,7 @@
     },
     "13_TEST_PLAN.md": {
       "status": "complete specification",
-      "sha256": "585b8127d10e51d2d5ed8d2599ecaf87c3d3caf6b4874ca4940a52afe29a83fd"
+      "sha256": "62c85de840fc3a1ab2d814bda15bf1dacf851852d1aabc73fcf0635d1187fe84"
     },
     "14_IMPLEMENTATION_ROADMAP.md": {
       "status": "complete specification",
@@ -105,7 +105,7 @@
     },
     "15_PRODUCT_BACKLOG.md": {
       "status": "complete specification",
-      "sha256": "7a168cd5ce709cca489dfe4174e9390f4b9b1571148d503637a55f77a9dd1393"
+      "sha256": "2b6cec19b40d16a003b38ae16ea61cb94e458f1fbc8dbe9d4161dd56acc685c4"
     },
     "16_REPO_STRUCTURE.md": {
       "status": "complete specification",
@@ -133,7 +133,7 @@
     },
     "22_DEPLOYMENT_AND_OPERATIONS.md": {
       "status": "complete specification",
-      "sha256": "32634d647c7b5318818ce95bbf46322071b97e92c69fe7261731478b442ab8e4"
+      "sha256": "70eb5319c75eaa12e5a4e7de302b2806be7446640c3e65b1c4971c52436c9ac3"
     },
     "23_VERSIONING_AND_RELEASES.md": {
       "status": "complete specification",
@@ -141,11 +141,11 @@
     },
     "CHANGELOG.md": {
       "status": "revision history",
-      "sha256": "d217aee9f8a2540fb2b7f4eba0935d161238e37521eeb8fd04add068a448945e"
+      "sha256": "9231fb5e9d1e150b3eac09b84fe629a597830a28fe80f23d33a4bda8f7e83049"
     },
     "README.md": {
       "status": "complete specification",
-      "sha256": "69abf6f71417585e9d5d34e4cf8e8eda2959f69029d8232c66598dae9f4fd94b"
+      "sha256": "6720d0c5172b72676708b87e29653571d8b1e5783e83b6df4df57406b7a47967"
     },
     "SOURCES.md": {
       "status": "complete specification",
@@ -153,11 +153,11 @@
     },
     "VALIDATION_REPORT.md": {
       "status": "package checks completed; SQL contracts executed on PostgreSQL 18.0; application untested",
-      "sha256": "33bf58048b3c4c1702013fd04c557a2ee6e5c7f0d7f0477a9736266c082a1d81"
+      "sha256": "64b634b4966f2b524162fbfeabb660beb5ee4b707e313f0644156c5338cce9b4"
     },
     "VERSION": {
       "status": "package tooling",
-      "sha256": "8780409dbc52c96276102c5a079a7d3e325510d7bf87af5257508ecc088a3730"
+      "sha256": "fd51233354c9a61adaf49572b45f44f7e9cc76fc2465ea25beca00ef95856ee1"
     },
     "contracts/claim-check.schema.json": {
       "status": "reference template/schema",
@@ -201,7 +201,11 @@
     },
     "deployment/.env.example": {
       "status": "reference template/schema",
-      "sha256": "ab13546b1010afcde9ee969f6bad0003de09c28539a34b8dd65e3275bd73095a"
+      "sha256": "f4456537287de388d373312684630a6b1dea15f8d8d901b184310bbf7747038c"
+    },
+    "deployment/Caddyfile": {
+      "status": "reference template/schema",
+      "sha256": "e55d3ade48ed3ffc19ae80146c08b852bee260690b186e3d8dd587d42f674b11"
     },
     "deployment/Dockerfile.backend": {
       "status": "reference template/schema",
@@ -225,7 +229,7 @@
     },
     "deployment/compose.yaml": {
       "status": "reference template/schema",
-      "sha256": "bcc7b5f8e155b355f9a6e24ce4291ad20d686ef093c54c35e3d3510e5a501690"
+      "sha256": "ad5f834f5adbb27d457cd2228539443c08f751e96ea79fa804af3500eb71bbf3"
     },
     "deployment/init-db.sh": {
       "status": "reference template/schema",
@@ -260,5 +264,5 @@
       "sha256": "a8fdb46eb2162ca834f5ce39488450c13d73adfce63c7682ed3e186a26eecbe6"
     }
   },
-  "master_spec_sha256": "09229bf5b35ef887869a08200c5245fa64b7bfc98db92be311c02d114b7bc2bd"
+  "master_spec_sha256": "7fe493e409a31cc3f061b2b69ee4a0fa6a92620162c4f724fe312be1134487e0"
 }

@@ -1092,3 +1092,62 @@ def test_member_limits_are_tenant_scoped_and_only_for_members(world: World, runt
     ):
         expect(runtime, DENIED, call, u=world.b.user)
     expect(runtime, DENIED, "SELECT * FROM app_private.person_month_spend(:u)", u=world.b.user)
+
+
+def test_custom_domains_are_tenant_scoped_and_one_live_claim_per_hostname(world: World, runtime: Db) -> None:
+    """0045: domains follow the tenant policy and name only their own workspace's project; only the check
+    state changes; a hostname may be pending in two workspaces but live in one; the resolver functions
+    return no tenant identifiers for pending or private sites."""
+    insert = (
+        "INSERT INTO custom_domains(workspace_id, project_id, hostname, token, created_by)"
+        " VALUES (:w, :p, :h, :t, :u)"
+    )
+    host = f"docs.{secrets.token_hex(4)}.example.org"
+    runtime.context(workspace=world.b.workspace, user=world.b.user)
+    runtime.run(insert, w=world.b.workspace, p=world.b.project, h=host, t="b" * 32, u=world.b.user)
+    runtime.context(workspace=world.a.workspace, user=world.a.user)
+    assert (
+        runtime.one("SELECT count(*) FROM custom_domains WHERE workspace_id = :w", w=world.b.workspace) == 0
+    )
+    expect(
+        runtime, DENIED, insert, w=world.b.workspace, p=world.b.project, h=host, t="c" * 32, u=world.a.user
+    )
+    # Another workspace's project cannot be named, even in one's own workspace (composite key).
+    expect(
+        runtime, REJECTED, insert, w=world.a.workspace, p=world.b.project, h=host, t="c" * 32, u=world.a.user
+    )
+    # Pending in two workspaces at once is allowed.
+    runtime.run(insert, w=world.a.workspace, p=world.a.project, h=host, t="a" * 32, u=world.a.user)
+    expect(runtime, DENIED, "UPDATE custom_domains SET hostname = 'x.example.org'")
+    expect(runtime, DENIED, "UPDATE custom_domains SET token = :t", t="d" * 32)
+    expect(runtime, DENIED, "UPDATE custom_domains SET project_id = :p", p=world.a.project)
+    expect(runtime, REJECTED, "UPDATE custom_domains SET status = 'active'")  # needs verified_at
+    runtime.run(
+        "UPDATE custom_domains SET status = 'active', verified_at = now() WHERE workspace_id = :w",
+        w=world.a.workspace,
+    )
+    assert runtime.one("SELECT app_private.domain_taken(:h, :p)", h=host, p=world.b.project) is True
+    assert runtime.one("SELECT app_private.domain_taken(:h, :p)", h=host, p=world.a.project) is False
+    runtime.context(workspace=world.b.workspace, user=world.b.user)
+    # The second workspace cannot also go live with it.
+    expect(
+        runtime,
+        REJECTED,
+        "UPDATE custom_domains SET status = 'active', verified_at = now() WHERE workspace_id = :w",
+        w=world.b.workspace,
+    )
+    for bad in ("example.org", "-x.example.org", "docs.example.123", "Docs.Example.org", "a..example.org"):
+        expect(
+            runtime,
+            REJECTED,
+            insert,
+            w=world.b.workspace,
+            p=world.b.project,
+            h=bad,
+            t="e" * 32,
+            u=world.b.user,
+        )
+    runtime.context()
+    assert runtime.one("SELECT count(*) FROM custom_domains") == 0  # nothing without a context
+    # A live domain of an unpublished site resolves to nothing.
+    assert runtime.rows("SELECT * FROM app_private.resolve_domain(:h)", h=host) == []

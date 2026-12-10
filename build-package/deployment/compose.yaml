@@ -10,6 +10,8 @@ x-app-env: &app-env
   S3_BUCKET: codehover
   S3_REGION: us-east-1
   PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+  # Custom domains (T25): the name customers point a CNAME at; blank turns them off. Served by `edge`.
+  CUSTOM_DOMAIN_TARGET: ${CUSTOM_DOMAIN_TARGET:-}
   SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
   SESSION_SECRET: ${SESSION_SECRET:?set random session secret}
   APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set data encryption key}
@@ -217,6 +219,21 @@ services:
       api: {condition: service_healthy}
     networks: [services]
     restart: unless-stopped
+  # Optional edge profile (22 "Custom domains"): TLS for PUBLIC_HOST and on-demand certificates for
+  # verified custom domains, in front of `web`. Start with `--profile app --profile edge`.
+  edge:
+    profiles: [edge]
+    image: ${EDGE_IMAGE:-caddy:2.11.9@sha256:05d7be1eb161002c57802c6e55758fb833decec4de0ad085a91306d42c7dba41}
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:-localhost}  # the host of PUBLIC_ORIGIN; localhost gets a local certificate
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "edge-data:/data", "edge-config:/config"]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    depends_on: [web, api]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    networks: [services]
+    restart: unless-stopped
   # Optional operations profile (12, 22): Prometheus with the reference alert rules; localhost only.
   prometheus:
     profiles: [ops]
@@ -238,5 +255,7 @@ volumes:
   rabbitdata:
   objects:
   metrics:
+  edge-data:
+  edge-config:
 networks:
   services:
